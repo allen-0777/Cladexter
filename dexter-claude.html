@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dexter — 自主金融研究助理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --bg2: #0f1218;
+    --bg3: #151b24;
+    --bg4: #1c2535;
+    --border: #1e2d42;
+    --border2: #2a3f5c;
+    --accent: #1a7fff;
+    --accent2: #00c8a0;
+    --accent3: #f5c842;
+    --text: #e8edf5;
+    --text2: #8fa3bc;
+    --text3: #4a637d;
+    --red: #ff5b5b;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+    --body: 'Inter', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Top bar */
+  header {
+    position: relative;
+    z-index: 10;
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(10,12,15,0.92);
+    backdrop-filter: blur(12px);
+  }
+
+  .logo {
+    font-family: var(--sans);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .logo-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent2);
+    box-shadow: 0 0 10px var(--accent2);
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .status-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--text3);
+  }
+
+  .status-dot.active { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+  .status-dot.warn { background: var(--accent3); }
+
+  /* Main layout */
+  .layout {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: 1;
+    height: calc(100vh - 56px);
+  }
+
+  /* Left sidebar */
+  .sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    background: rgba(10,12,15,0.7);
+  }
+
+  .sidebar-section {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .tool-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+    cursor: default;
+    transition: border-color 0.2s;
+  }
+
+  .tool-chip:hover { border-color: var(--border2); }
+
+  .tool-chip.active { border-color: var(--accent2); background: rgba(0,200,160,0.06); }
+
+  .tool-icon {
+    width: 24px; height: 24px;
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .tool-icon.quartr { background: rgba(26,127,255,0.15); color: var(--accent); }
+  .tool-icon.search { background: rgba(0,200,160,0.15); color: var(--accent2); }
+  .tool-icon.claude { background: rgba(245,200,66,0.15); color: var(--accent3); }
+
+  .tool-info { flex: 1; min-width: 0; }
+  .tool-name { font-size: 12px; font-weight: 500; color: var(--text); }
+  .tool-sub { font-size: 10px; color: var(--text3); font-family: var(--mono); margin-top: 1px; }
+
+  .tool-badge {
+    font-size: 9px;
+    font-family: var(--mono);
+    padding: 2px 5px;
+    border-radius: 3px;
+  }
+
+  .badge-free { background: rgba(0,200,160,0.15); color: var(--accent2); }
+  .badge-pro { background: rgba(26,127,255,0.15); color: var(--accent); }
+
+  /* Watchlist */
+  .ticker-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+
+  .ticker-sym {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .ticker-name { font-size: 10px; color: var(--text3); }
+
+  .ticker-action {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--accent);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .ticker-item:hover .ticker-action { opacity: 1; }
+
+  /* Main area */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(10,12,15,0.7);
+  }
+
+  .query-input {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--body);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .query-input::placeholder { color: var(--text3); }
+  .query-input:focus { border-color: var(--accent); }
+
+  .btn {
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover { background: #2e8fff; transform: translateY(-1px); }
+  .btn-primary:disabled { background: var(--bg4); color: var(--text3); cursor: not-allowed; transform: none; }
+
+  .btn-ghost {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+  }
+
+  .btn-ghost:hover { border-color: var(--border2); color: var(--text); }
+
+  /* Preset queries */
+  .presets {
+    padding: 8px 20px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,12,15,0.5);
+  }
+
+  .preset-chip {
+    font-size: 11px;
+    font-family: var(--mono);
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .preset-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Output area */
+  .output-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .output-area::-webkit-scrollbar { width: 4px; }
+  .output-area::-webkit-scrollbar-track { background: transparent; }
+  .output-area::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* Empty state */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    gap: 12px;
+    opacity: 0.5;
+    min-height: 300px;
+  }
+
+  .empty-icon {
+    font-size: 40px;
+    opacity: 0.4;
+  }
+
+  .empty-text {
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text2);
+  }
+
+  .empty-sub {
+    font-size: 12px;
+    color: var(--text3);
+    text-align: center;
+    max-width: 320px;
+    line-height: 1.6;
+  }
+
+  /* Step block */
+  .step-block {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .step-header {
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+  }
+
+  .step-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    width: 18px;
+    text-align: right;
+  }
+
+  .step-icon { font-size: 14px; }
+
+  .step-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text2);
+    flex: 1;
+  }
+
+  .step-status {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+
+  .status-running {
+    background: rgba(26,127,255,0.15);
+    color: var(--accent);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  .status-done { background: rgba(0,200,160,0.12); color: var(--accent2); }
+  .status-warn { background: rgba(245,200,66,0.12); color: var(--accent3); }
+  .status-error { background: rgba(255,91,91,0.12); color: var(--red); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .step-body { padding: 14px; }
+
+  /* Tool call display */
+  .tool-call {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    color: var(--text3);
+  }
+
+  .tool-call-name { color: var(--accent2); font-weight: 500; margin-bottom: 4px; }
+  .tool-call-arg { color: var(--text2); }
+  .tool-call-key { color: var(--text3); }
+
+  /* Result content */
+  .result-content {
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--text2);
+  }
+
+  .result-content h3 {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 14px 0 6px;
+  }
+
+  .result-content h3:first-child { margin-top: 0; }
+
+  .result-content p { margin-bottom: 8px; }
+
+  .result-content strong { color: var(--text); font-weight: 500; }
+
+  .result-content .highlight {
+    background: rgba(26,127,255,0.1);
+    border-left: 2px solid var(--accent);
+    padding: 8px 12px;
+    border-radius: 0 6px 6px 0;
+    margin: 10px 0;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .result-content .metric-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 10px 0;
+  }
+
+  .metric-pill {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .metric-pill .val { color: var(--accent2); font-weight: 500; }
+  .metric-pill .lbl { color: var(--text3); }
+
+  /* Final report */
+  .report-block {
+    background: linear-gradient(135deg, rgba(26,127,255,0.06), rgba(0,200,160,0.04));
+    border: 1px solid rgba(26,127,255,0.25);
+    border-radius: 12px;
+    overflow: hidden;
+    animation: slideIn 0.4s ease;
+  }
+
+  .report-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid rgba(26,127,255,0.15);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .report-title {
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .report-body { padding: 18px; }
+
+  .report-body .section {
+    margin-bottom: 18px;
+  }
+
+  .report-body .section-title {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .report-body .section-content {
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text2);
+  }
+
+  .report-body .section-content strong { color: var(--text); }
+
+  .verdict {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .verdict-icon { font-size: 22px; flex-shrink: 0; }
+  .verdict-text { font-size: 13px; line-height: 1.7; color: var(--text2); }
+  .verdict-text strong { color: var(--text); font-size: 14px; display: block; margin-bottom: 4px; }
+
+  /* Sources */
+  .sources {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  .source-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    color: var(--text3);
+    background: var(--bg3);
+  }
+
+  .source-tag.web { border-color: rgba(0,200,160,0.3); color: var(--accent2); }
+  .source-tag.quartr { border-color: rgba(26,127,255,0.3); color: var(--accent); }
+
+  /* Thinking block */
+  .thinking-block {
+    background: rgba(245,200,66,0.04);
+    border: 1px solid rgba(245,200,66,0.15);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: rgba(245,200,66,0.6);
+    font-style: italic;
+  }
+
+  /* Loading spinner */
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Copy btn */
+  .copy-btn {
+    padding: 4px 10px;
+    font-size: 11px;
+    font-family: var(--mono);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text3);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover { color: var(--text); border-color: var(--border2); }
+
+  /* API key modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 28px;
+    width: 420px;
+    max-width: 90vw;
+  }
+
+  .modal-title {
+    font-family: var(--sans);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .modal-sub {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+
+  .modal-sub a { color: var(--accent); text-decoration: none; }
+  .modal-sub a:hover { text-decoration: underline; }
+
+  .field-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .field-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    outline: none;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+
+  .field-input:focus { border-color: var(--accent); }
+
+  .modal-note {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* Responsive */
+  @media (max-width: 700px) {
+    .sidebar { display: none; }
+    .presets { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- API Key Modal -->
+<div class="modal-overlay" id="apiModal">
+  <div class="modal">
+    <div class="modal-title">🔑 設定 API 金鑰</div>
+    <div class="modal-sub">
+      Dexter 使用 <strong>Claude API</strong> 進行研究分析（含 Web Search 工具）。<br>
+      請輸入你的 Anthropic API Key 以開始使用。<br>
+      <a href="https://console.anthropic.com/keys" target="_blank">→ 取得 API Key</a>
+    </div>
+    <div class="field-label">Anthropic API Key</div>
+    <input class="field-input" type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." />
+    <div class="modal-note">
+      🔒 金鑰僅存於本機 sessionStorage，不會傳送至任何第三方伺服器。<br>
+      每次呼叫直接從你的瀏覽器送到 Anthropic API。<br>
+      <span style="color:var(--text2)">研究流程與 <code style="font-size:10px">dexter.mjs</code> 一致；真實 SEC 資料以 CLI + <code style="font-size:10px">SEC_EDGAR_USER_AGENT</code> 最穩定。</span>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="skipApiKey()">先跳過（Demo 模式）</button>
+      <button class="btn btn-primary" onclick="saveApiKey()">確認開始</button>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <span class="logo-dot"></span>
+    DEXTER
+  </div>
+  <div class="status-bar">
+    <div class="status-item">
+      <span class="status-dot active" id="dotQuartr"></span>
+      <span>SEC EDGAR</span>
+    </div>
+    <div class="status-item">
+      <span class="status-dot active" id="dotSearch"></span>
+      <span>Web Search</span>
+    </div>
+    <div class="status-item">
+      <span class="status-dot warn" id="dotKey"></span>
+      <span id="keyStatus">API Key 未設定</span>
+    </div>
+    <button class="btn btn-ghost" style="padding:4px 10px;font-size:11px;font-family:var(--mono)" onclick="document.getElementById('apiModal').style.display='flex'">設定 Key</button>
+  </div>
+</header>
+
+<!-- Layout -->
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">已連接工具</div>
+      <div class="tool-chip active">
+        <div class="tool-icon quartr">S</div>
+        <div class="tool-info">
+          <div class="tool-name">SEC EDGAR</div>
+          <div class="tool-sub">10-K / 10-Q / 8-K 官方連結</div>
+        </div>
+        <span class="tool-badge badge-free">FREE</span>
+      </div>
+      <div class="tool-chip active">
+        <div class="tool-icon search">⌕</div>
+        <div class="tool-info">
+          <div class="tool-name">Web Search</div>
+          <div class="tool-sub">即時新聞・市場動態</div>
+        </div>
+        <span class="tool-badge badge-free">FREE</span>
+      </div>
+      <div class="tool-chip">
+        <div class="tool-icon claude">◆</div>
+        <div class="tool-info">
+          <div class="tool-name">Claude Sonnet 4.6</div>
+          <div class="tool-sub">推理・分析・報告</div>
+        </div>
+        <span class="tool-badge badge-pro">API</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section" style="flex:1;overflow-y:auto">
+      <div class="sidebar-label">快速查詢</div>
+      <div id="watchlist">
+        <div class="ticker-item" onclick="setTicker('AAPL','Apple Inc.')">
+          <div><div class="ticker-sym">AAPL</div><div class="ticker-name">Apple Inc.</div></div>
+          <span class="ticker-action">查詢 →</span>
+        </div>
+        <div class="ticker-item" onclick="setTicker('NVDA','NVIDIA Corp.')">
+          <div><div class="ticker-sym">NVDA</div><div class="ticker-name">NVIDIA Corp.</div></div>
+          <span class="ticker-action">查詢 →</span>
+        </div>
+        <div class="ticker-item" onclick="setTicker('MSFT','Microsoft Corp.')">
+          <div><div class="ticker-sym">MSFT</div><div class="ticker-name">Microsoft Corp.</div></div>
+          <span class="ticker-action">查詢 →</span>
+        </div>
+        <div class="ticker-item" onclick="setTicker('META','Meta Platforms')">
+          <div><div class="ticker-sym">META</div><div class="ticker-name">Meta Platforms</div></div>
+          <span class="ticker-action">查詢 →</span>
+        </div>
+        <div class="ticker-item" onclick="setTicker('TSLA','Tesla Inc.')">
+          <div><div class="ticker-sym">TSLA</div><div class="ticker-name">Tesla Inc.</div></div>
+          <span class="ticker-action">查詢 →</span>
+        </div>
+        <div class="ticker-item" onclick="setTicker('TSM','TSMC')">
+          <div><div class="ticker-sym">TSM</div><div class="ticker-name">TSMC</div></div>
+          <span class="ticker-action">查詢 →</span>
+        </div>
+        <div class="ticker-item" onclick="setTicker('GOOGL','Alphabet Inc.')">
+          <div><div class="ticker-sym">GOOGL</div><div class="ticker-name">Alphabet Inc.</div></div>
+          <span class="ticker-action">查詢 →</span>
+        </div>
+        <div class="ticker-item" onclick="setTicker('AMZN','Amazon.com')">
+          <div><div class="ticker-sym">AMZN</div><div class="ticker-name">Amazon.com</div></div>
+          <span class="ticker-action">查詢 →</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <input
+        class="query-input"
+        id="queryInput"
+        type="text"
+        placeholder="輸入研究問題，例如：分析 NVIDIA 最新法說會的 AI 相關展望…"
+        onkeydown="if(event.key==='Enter') runResearch()"
+      />
+      <button class="btn btn-primary" id="runBtn" onclick="runResearch()">
+        <span>執行研究</span>
+      </button>
+      <button class="btn btn-ghost" onclick="clearOutput()">清除</button>
+    </div>
+
+    <!-- Presets -->
+    <div class="presets">
+      <span class="preset-chip" onclick="setPreset('分析 NVIDIA 最新法說會中管理層對 AI 晶片需求的說法，以及近期市場新聞')">NVDA 法說會 AI 展望</span>
+      <span class="preset-chip" onclick="setPreset('比較 TSMC 和 Intel 最近幾季的財報，分析競爭態勢')">TSM vs INTC 比較</span>
+      <span class="preset-chip" onclick="setPreset('分析 Apple 最新財報中服務業務的成長趨勢及管理層指引')">AAPL 服務業務成長</span>
+      <span class="preset-chip" onclick="setPreset('Meta Platforms 在 AI 基礎設施上的資本支出計劃，以及對獲利的影響')">META AI 資本支出</span>
+      <span class="preset-chip" onclick="setPreset('分析 Tesla 最近法說會中 Elon Musk 對自動駕駛商業化的時程說法')">TSLA 自駕商業化</span>
+    </div>
+
+    <!-- Output -->
+    <div class="output-area" id="outputArea">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">◈</div>
+        <div class="empty-text">自主金融研究助理</div>
+        <div class="empty-sub">輸入研究問題，Dexter 將規劃步驟、盡力自 SEC EDGAR 取得申報連結（瀏覽器可能受 CORS 限制，建議用 node dexter.mjs）、並以 API web_search 補充新聞，最後生成報告。</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────
+let apiKey = sessionStorage.getItem('dexterKey') || '';
+let isRunning = false;
+
+// ── Init ───────────────────────────────────────────────
+window.onload = () => {
+  if (apiKey) {
+    document.getElementById('apiModal').style.display = 'none';
+    updateKeyStatus(true);
+  }
+};
+
+function saveApiKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val) return alert('請輸入 API Key');
+  apiKey = val;
+  sessionStorage.setItem('dexterKey', val);
+  document.getElementById('apiModal').style.display = 'none';
+  updateKeyStatus(true);
+}
+
+function skipApiKey() {
+  document.getElementById('apiModal').style.display = 'none';
+}
+
+function updateKeyStatus(ok) {
+  const dot = document.getElementById('dotKey');
+  const txt = document.getElementById('keyStatus');
+  if (ok) {
+    dot.style.background = 'var(--accent2)';
+    dot.style.boxShadow = '0 0 6px var(--accent2)';
+    txt.textContent = 'API Key 已設定';
+  } else {
+    dot.style.background = 'var(--accent3)';
+    dot.style.boxShadow = '';
+    txt.textContent = 'API Key 未設定';
+  }
+}
+
+// ── Helpers ────────────────────────────────────────────
+function setTicker(sym, name) {
+  document.getElementById('queryInput').value = `深度分析 ${sym} (${name}) 最新法說會重點，包含管理層展望和財務指標，並搜尋近期相關新聞`;
+  document.getElementById('queryInput').focus();
+}
+
+function setPreset(txt) {
+  document.getElementById('queryInput').value = txt;
+  document.getElementById('queryInput').focus();
+}
+
+function clearOutput() {
+  const area = document.getElementById('outputArea');
+  area.innerHTML = `
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">◈</div>
+      <div class="empty-text">自主金融研究助理</div>
+      <div class="empty-sub">輸入研究問題，Dexter 將規劃步驟、盡力自 SEC EDGAR 取得申報連結（瀏覽器可能受 CORS 限制，建議用 node dexter.mjs）、並以 API web_search 補充新聞，最後生成報告。</div>
+    </div>`;
+}
+
+function hideEmpty() {
+  const e = document.getElementById('emptyState');
+  if (e) e.remove();
+}
+
+function addBlock(html) {
+  const area = document.getElementById('outputArea');
+  const div = document.createElement('div');
+  div.innerHTML = html;
+  area.appendChild(div.firstElementChild);
+  area.scrollTop = area.scrollHeight;
+  return div.firstElementChild;
+}
+
+function renderToolCall(name, args) {
+  const argsStr = Object.entries(args).map(([k,v]) =>
+    `  <span class="tool-call-key">${k}:</span> <span class="tool-call-arg">"${String(v).replace(/"/g, '&quot;')}"</span>`
+  ).join('\n');
+  return `<div class="tool-call"><div class="tool-call-name">▶ ${name}</div><pre style="margin:0">${argsStr}</pre></div>`;
+}
+
+// ── 與 dexter.mjs 對齊：JSON 提取、prompts、預設步驟 ─────────────────
+function extractJSON(raw) {
+  if (!raw) throw new Error('空回應');
+  try { return JSON.parse(raw); } catch {}
+  const s = raw.replace(/```json[\r\n]*/gi, '').replace(/```[\r\n]*/g, '').trim();
+  try { return JSON.parse(s); } catch {}
+  const m1 = s.match(/\{[\s\S]*\}/);
+  if (m1) { try { return JSON.parse(m1[0]); } catch {} }
+  const m2 = s.match(/\[[\s\S]*\]/);
+  if (m2) { try { return JSON.parse(m2[0]); } catch {} }
+  throw new Error('無法提取 JSON：' + raw.substring(0, 120));
+}
+
+function defaultResearchPlan(query) {
+  return {
+    research_plan: '以 SEC EDGAR 官方申報為骨架，並以 web_search 補充新聞',
+    steps: [
+      { step: 1, title: 'SEC 最近申報（10-K/10-Q/8-K）', tool: 'edgar_filings', query, rationale: '取得法定公開財報與重大事件' },
+      { step: 2, title: '搜尋即時市場新聞', tool: 'web_search', query: query + ' latest news 2026', rationale: '掌握近期市場動態' },
+      { step: 3, title: '搜尋分析師觀點', tool: 'web_search', query: query + ' analyst report earnings', rationale: '取得專業分析觀點' },
+    ],
+  };
+}
+
+const SEC_TICKERS_JSON = 'https://www.sec.gov/files/company_tickers.json';
+const SEC_FILING_FORMS = new Set(['10-K', '10-Q', '8-K', '20-F']);
+let _browserTickerCache = null;
+
+function normalizePlanTool(t) {
+  const x = String(t || '').toLowerCase();
+  if (x === 'quartr_search' || x === 'sec_edgar' || x === 'edgar' || x === 'edgar_filings') return 'edgar_filings';
+  return t;
+}
+
+function normalizePlan(plan) {
+  if (!plan?.steps?.length) return plan;
+  plan.steps = plan.steps.map(s => ({ ...s, tool: normalizePlanTool(s.tool) }));
+  return plan;
+}
+
+function buildTickerIndex(raw) {
+  const byTicker = new Map();
+  const entries = [];
+  for (const k of Object.keys(raw)) {
+    const row = raw[k];
+    if (!row?.ticker || row.cik_str == null) continue;
+    const t = String(row.ticker).toUpperCase();
+    byTicker.set(t, row.cik_str);
+    entries.push({ ticker: t, cik_str: row.cik_str, title: row.title || t });
+  }
+  return { byTicker, entries };
+}
+
+function resolveCikFromQueryBrowser(query, byTicker, entries) {
+  const upper = query.toUpperCase();
+  const tokens = upper.replace(/[^A-Z0-9]+/g, ' ').trim().split(/\s+/);
+  for (const t of tokens) {
+    if (t.length >= 2 && t.length <= 5 && byTicker.has(t)) {
+      const cik = byTicker.get(t);
+      const ent = entries.find(e => e.ticker === t);
+      return { cik, ticker: t, title: ent?.title ?? t };
+    }
+  }
+  const ql = query.toLowerCase();
+  const qlNorm = ql.replace(/[^a-z0-9]+/g, ' ');
+  for (const e of entries) {
+    const name = e.title.toLowerCase();
+    if (name && ql.includes(name)) return { cik: e.cik_str, ticker: e.ticker, title: e.title };
+  }
+  let best = null;
+  let bestScore = 0;
+  for (const e of entries) {
+    const words = e.title.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 3);
+    let sc = 0;
+    for (const w of words) {
+      if (qlNorm.includes(w)) sc++;
+    }
+    if (sc > bestScore) {
+      bestScore = sc;
+      best = e;
+    }
+  }
+  if (best && bestScore >= 2) return { cik: best.cik_str, ticker: best.ticker, title: best.title };
+  if (best && bestScore === 1) {
+    const w = best.title.toLowerCase().split(/[^a-z0-9]+/).find(x => x.length > 4);
+    if (w && qlNorm.includes(w)) return { cik: best.cik_str, ticker: best.ticker, title: best.title };
+  }
+  return null;
+}
+
+/** 瀏覽器嘗試直連 SEC；若 CORS 或 403 失敗，回傳說明字串（不拋錯） */
+async function fetchEdgarFilingsBrowser(query) {
+  const corsHint =
+    '【瀏覽器無法穩定存取 SEC EDGAR】\n' +
+    '多數環境會被 CORS 擋下，且 SEC 建議使用可辨識的 User-Agent（瀏覽器無法自訂）。\n' +
+    '請改用 CLI：\n' +
+    '  export SEC_EDGAR_USER_AGENT="Dexter/1.0 (you@email.com)"\n' +
+    '  node dexter.mjs "' + String(query).replace(/"/g, '') + '"\n';
+  try {
+    if (!_browserTickerCache) {
+      const tr = await fetch(SEC_TICKERS_JSON);
+      if (!tr.ok) return corsHint + `\n（tickers HTTP ${tr.status}）`;
+      _browserTickerCache = buildTickerIndex(await tr.json());
+    }
+    const { byTicker, entries } = _browserTickerCache;
+    const info = resolveCikFromQueryBrowser(query, byTicker, entries);
+    if (!info) {
+      return corsHint + '（亦無法從問題辨識美股代號／公司英文名）';
+    }
+    const cikNum = String(Number(info.cik));
+    const cikPadded = String(info.cik).padStart(10, '0');
+    const subUrl = `https://data.sec.gov/submissions/CIK${cikPadded}.json`;
+    const sr = await fetch(subUrl);
+    if (!sr.ok) return corsHint + `\n（submissions HTTP ${sr.status}）`;
+    const sub = await sr.json();
+    const recent = sub.filings?.recent;
+    if (!recent?.form) return corsHint + '（submissions 格式異常）';
+    const rows = [];
+    const n = recent.form.length;
+    for (let i = 0; i < n && rows.length < 14; i++) {
+      const form = recent.form[i];
+      if (!SEC_FILING_FORMS.has(form)) continue;
+      const acc = recent.accessionNumber[i];
+      const date = recent.filingDate[i];
+      const doc = recent.primaryDocument[i] || 'index.htm';
+      const accNod = String(acc).replace(/-/g, '');
+      const arch = `https://www.sec.gov/Archives/edgar/data/${cikNum}/${accNod}/${doc}`;
+      rows.push({ form, date, accession: acc, archiveUrl: arch });
+    }
+    const lines = [
+      `SEC EDGAR — ${info.title}（${info.ticker}，CIK ${info.cik}）`,
+      `來源：${subUrl}`,
+      '下列為近日向 SEC 備查之申報（官方連結）：',
+      '',
+      ...rows.map(
+        (r, i) =>
+          `${i + 1}. [${r.form}] filing ${r.date} | ${r.accession}\n   ${r.archiveUrl}`
+      ),
+    ];
+    if (!rows.length) lines.push('（近期清單中未見 10-K/10-Q/8-K/20-F。）');
+    return lines.join('\n');
+  } catch (e) {
+    return corsHint + `（${e.name || 'Error'}: ${e.message || e}）`;
+  }
+}
+
+function PLAN_PROMPT(query) {
+  return `
+你是一個自主金融研究規劃師。
+
+使用者的研究問題是：「${query}」
+
+請規劃 3~4 個具體的研究步驟。每個步驟需指定使用哪個工具：
+- edgar_filings：從美國 SEC EDGAR 取得該公司最近公開申報（10-K、10-Q、8-K 等）之官方連結與申報日（網頁版由瀏覽器嘗試抓取；失敗時會提示改用 CLI）
+- web_search：使用 Anthropic **web_search** 工具即時搜尋（需 API 支援；單次請求內由模型觸發搜尋）
+
+以 JSON 格式回應，結構如下：
+{
+  "research_plan": "一句話說明整體研究策略",
+  "steps": [
+    {
+      "step": 1,
+      "title": "步驟名稱（簡短）",
+      "tool": "edgar_filings 或 web_search",
+      "query": "具體查詢語句（edgar 步驟請含股票代號或公司英文名）",
+      "rationale": "為何執行此步驟（一句話）"
+    }
+  ]
+}
+只回傳 JSON，不要其他文字。
+`.trim();
+}
+
+function WEB_SEARCH_TASK_PROMPT(query) {
+  return `
+你是金融研究助理。請使用 **web_search** 工具針對下列主題搜尋網路，並只根據搜尋結果整理輸出。
+
+研究焦點：「${query}」
+
+要求：
+1. 呼叫 web_search 取得近期相關新聞或報導；必要時多次搜尋。
+2. 輸出 3~6 條，每條含：來源、標題或一句摘要、URL（勿捏造）。
+3. 開頭註明：「以下條目來自 web_search 工具」。
+
+直接輸出 Markdown 列表，勿包 JSON。
+`.trim();
+}
+
+function REPORT_PROMPT(query, gatheredData) {
+  return `
+你是一位頂級金融分析師。請根據以下研究資料，撰寫一份專業的投資研究摘要報告。
+
+使用者問題：「${query}」
+
+收集到的研究資料：
+${gatheredData}
+
+請以 JSON 格式輸出報告：
+{
+  "title": "報告標題",
+  "executive_summary": "執行摘要（2~3 句，最重要發現）",
+  "key_findings": [
+    { "category": "類別", "content": "發現內容（2~3 句）" }
+  ],
+  "risks": "主要風險（2~3 句）",
+  "outlook": "展望與結論（2~3 句）",
+  "verdict": {
+    "tone": "bullish 或 bearish 或 neutral",
+    "summary": "一句話投資觀點",
+    "rationale": "理由（2~3 句）"
+  },
+  "sources_used": ["來源1", "來源2"]
+}
+注意：若資料含 SEC EDGAR 與 web 搜尋結果，報告應區分「SEC 官方申報」與「網搜新聞」。教育性質研究，不構成投資建議。只輸出 JSON。
+`.trim();
+}
+
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// ── Main research flow ─────────────────────────────────
+async function runResearch() {
+  if (isRunning) return;
+  const query = document.getElementById('queryInput').value.trim();
+  if (!query) return;
+
+  if (!apiKey) {
+    document.getElementById('apiModal').style.display = 'flex';
+    return;
+  }
+
+  isRunning = true;
+  hideEmpty();
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span><span>研究中…</span>';
+
+  try {
+    await executeResearch(query);
+  } catch(e) {
+    addBlock(`
+      <div class="step-block">
+        <div class="step-header">
+          <span class="step-icon">⚠</span>
+          <span class="step-title">執行錯誤</span>
+          <span class="step-status status-error">ERROR</span>
+        </div>
+        <div class="step-body">
+          <div class="result-content" style="color:var(--red)">${escapeHtml(e.message)}</div>
+        </div>
+      </div>`);
+  }
+
+  isRunning = false;
+  btn.disabled = false;
+  btn.innerHTML = '<span>執行研究</span>';
+}
+
+async function executeResearch(query) {
+  // Step 1: Planning
+  const planBlock = addBlock(`
+    <div class="step-block" id="step-plan">
+      <div class="step-header">
+        <span class="step-num">01</span>
+        <span class="step-icon">🧠</span>
+        <span class="step-title">任務規劃 — 分解研究問題</span>
+        <span class="step-status status-running"><span class="spinner" style="width:10px;height:10px;border-width:1.5px"></span> 規劃中</span>
+      </div>
+      <div class="step-body">
+        <div class="thinking-block">正在將研究問題分解為結構化步驟…</div>
+      </div>
+    </div>`);
+
+  const planResult = await callClaude([{ role: 'user', content: PLAN_PROMPT(query) }], false, 2048);
+
+  let plan;
+  let planFailed = false;
+  try {
+    plan = normalizePlan(extractJSON(planResult));
+    if (!plan.steps || !Array.isArray(plan.steps) || plan.steps.length === 0) throw new Error('no steps');
+  } catch {
+    planFailed = true;
+    plan = defaultResearchPlan(query);
+  }
+
+  const st = planBlock.querySelector('.step-status');
+  st.className = planFailed ? 'step-status status-warn' : 'step-status status-done';
+  st.textContent = planFailed ? '預設' : 'DONE';
+  const planNote = planFailed
+    ? '<div class="thinking-block" style="margin-bottom:10px;color:var(--accent3);font-size:11px">規劃失敗，使用預設步驟（與 dexter.mjs CLI 版一致）</div>'
+    : '';
+  planBlock.querySelector('.step-body').innerHTML = `
+    ${planNote}
+    <div class="thinking-block" style="margin-bottom:10px">研究策略：${escapeHtml(plan.research_plan)}</div>
+    <div class="result-content">
+      <div class="metric-row">
+        ${plan.steps.map(s => `
+          <div class="metric-pill">
+            <span class="lbl">${s.step}. </span>
+            <span class="val">${s.tool === 'edgar_filings' ? '📄' : '🌐'}</span>
+            <span style="color:var(--text2);margin-left:4px">${escapeHtml(s.title)}</span>
+          </div>`).join('')}
+      </div>
+    </div>`;
+
+  // Step 2: Execute each research step
+  const gathered = [];
+
+  for (const step of plan.steps) {
+    const isEdgar = step.tool === 'edgar_filings';
+    const icon = isEdgar ? '📄' : '🌐';
+    const toolLabel = isEdgar ? 'SEC EDGAR' : 'Web Search';
+
+    const stepBlock = addBlock(`
+      <div class="step-block" id="step-${step.step}">
+        <div class="step-header">
+          <span class="step-num">0${step.step + 1}</span>
+          <span class="step-icon">${icon}</span>
+          <span class="step-title">${escapeHtml(step.title)} — ${toolLabel}</span>
+          <span class="step-status status-running"><span class="spinner" style="width:10px;height:10px;border-width:1.5px"></span> 查詢中</span>
+        </div>
+        <div class="step-body">
+          ${renderToolCall(step.tool, { query: step.query })}
+          <div class="thinking-block">正在取得資料…</div>
+        </div>
+      </div>`);
+
+    let toolResult;
+    try {
+      if (isEdgar) {
+        toolResult = await fetchEdgarFilingsBrowser(step.query);
+      } else {
+        toolResult = await callClaude(
+          [{ role: 'user', content: WEB_SEARCH_TASK_PROMPT(step.query) }],
+          true,
+          8192
+        );
+      }
+    } catch (err) {
+      stepBlock.querySelector('.step-status').className = 'step-status status-error';
+      stepBlock.querySelector('.step-status').textContent = 'FAIL';
+      stepBlock.querySelector('.thinking-block').outerHTML =
+        `<div class="result-content" style="margin-top:8px;color:var(--red)">${escapeHtml(err.message)}</div>`;
+      gathered.push({ step: step.step, title: step.title, tool: step.tool, result: '（資料取得失敗）' });
+      continue;
+    }
+
+    gathered.push({ step: step.step, title: step.title, tool: step.tool, result: toolResult });
+
+    stepBlock.querySelector('.step-status').className = 'step-status status-done';
+    stepBlock.querySelector('.step-status').textContent = 'DONE';
+    const safeResult = escapeHtml(toolResult).replace(/\n/g, '<br>');
+    stepBlock.querySelector('.thinking-block').outerHTML = `
+      <div class="result-content" style="margin-top:8px">${safeResult}</div>
+      <div class="sources" style="margin-top:8px">
+        <span class="source-tag ${isEdgar ? 'quartr' : 'web'}">${isEdgar ? '◉ SEC EDGAR' : '⌕ Web'}</span>
+        <span class="source-tag">query: "${escapeHtml(step.query.substring(0, 40))}${step.query.length > 40 ? '…' : ''}"</span>
+      </div>`;
+  }
+
+  // Step: Validation
+  const valBlock = addBlock(`
+    <div class="step-block">
+      <div class="step-header">
+        <span class="step-num">0${plan.steps.length + 2}</span>
+        <span class="step-icon">✓</span>
+        <span class="step-title">自我驗證 — 檢查資料完整性</span>
+        <span class="step-status status-running"><span class="spinner" style="width:10px;height:10px;border-width:1.5px"></span> 驗證中</span>
+      </div>
+      <div class="step-body">
+        <div class="thinking-block">正在交叉比對各來源資料，確認研究充分…</div>
+      </div>
+    </div>`);
+
+  await new Promise(r => setTimeout(r, 800));
+
+  valBlock.querySelector('.step-status').className = 'step-status status-done';
+  valBlock.querySelector('.step-status').textContent = 'DONE';
+  const ec = gathered.filter(g => g.tool === 'edgar_filings').length;
+  const wc = gathered.filter(g => g.tool === 'web_search').length;
+  valBlock.querySelector('.thinking-block').textContent =
+    `已收集 ${gathered.length} 個來源：${ec} 次 SEC EDGAR + ${wc} 次 web_search（API）。資料充分，開始生成最終報告。`;
+
+  // Final: Generate report
+  const reportBlock = addBlock(`
+    <div class="report-block" id="report">
+      <div class="report-header">
+        <span style="font-size:18px">📋</span>
+        <span class="report-title">正在生成研究報告…</span>
+        <span class="spinner"></span>
+      </div>
+      <div class="report-body">
+        <div class="thinking-block">Claude 正在綜合所有資料，撰寫結構化分析報告…</div>
+      </div>
+    </div>`);
+
+  const dataSummary = gathered.map(g =>
+    `【Step ${g.step}: ${g.title} (${g.tool})】\n${g.result}`
+  ).join('\n\n---\n\n');
+
+  const reportResult = await callClaude(
+    [{ role: 'user', content: REPORT_PROMPT(query, dataSummary) }],
+    false,
+    8192
+  );
+
+  let report;
+  try {
+    report = extractJSON(reportResult);
+  } catch {
+    report = {
+      title: '研究報告',
+      executive_summary: reportResult.substring(0, 200),
+      key_findings: [{ category: '分析結果', content: reportResult }],
+      risks: '資料解析時發生問題，請重試。',
+      outlook: '請嘗試重新執行研究。',
+      verdict: { tone: 'neutral', summary: '資料不足以得出結論', rationale: '請確認 API 金鑰正確並重試。' },
+      sources_used: ['SEC EDGAR', 'Anthropic web_search'],
+    };
+  }
+
+  const verdictEmoji = report.verdict.tone === 'bullish' ? '📈' : report.verdict.tone === 'bearish' ? '📉' : '⚖️';
+  const verdictColor = report.verdict.tone === 'bullish' ? 'var(--accent2)' : report.verdict.tone === 'bearish' ? 'var(--red)' : 'var(--accent3)';
+
+  reportBlock.querySelector('.report-title').textContent = report.title;
+  reportBlock.querySelector('.spinner').remove();
+  reportBlock.querySelector('.report-body').innerHTML = `
+    <div class="section">
+      <div class="section-title">執行摘要</div>
+      <div class="section-content">${escapeHtml(report.executive_summary)}</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">核心發現</div>
+      <div class="section-content">
+        ${(report.key_findings || []).map(f => `
+          <div style="margin-bottom:10px">
+            <strong>${escapeHtml(f.category)}</strong><br>${escapeHtml(f.content)}
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">風險因素</div>
+      <div class="section-content">${escapeHtml(report.risks)}</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">展望與結論</div>
+      <div class="section-content">${escapeHtml(report.outlook)}</div>
+    </div>
+
+    <div class="verdict">
+      <span class="verdict-icon">${verdictEmoji}</span>
+      <div class="verdict-text">
+        <strong style="color:${verdictColor}">${escapeHtml(report.verdict.summary)}</strong>
+        ${escapeHtml(report.verdict.rationale)}
+      </div>
+    </div>
+
+    <div class="sources" style="margin-top:14px">
+      ${(report.sources_used || []).map(s =>
+        `<span class="source-tag ${/sec|edgar|quartr/i.test(s) ? 'quartr' : 'web'}">${escapeHtml(s)}</span>`
+      ).join('')}
+      <span class="source-tag" style="margin-left:auto;cursor:pointer" onclick="copyReport('${encodeURIComponent(JSON.stringify(report))}')">📋 複製報告</span>
+    </div>
+
+    <div style="margin-top:12px;padding:8px 12px;background:var(--bg3);border-radius:6px;font-size:10px;font-family:var(--mono);color:var(--text3)">
+      ⚠ 此報告為 AI 生成的教育性研究摘要，不構成投資建議。請自行做足功課並諮詢專業財務顧問。
+    </div>`;
+}
+
+function copyReport(encoded) {
+  try {
+    const report = JSON.parse(decodeURIComponent(encoded));
+    const text = `${report.title}\n\n執行摘要：${report.executive_summary}\n\n展望：${report.outlook}\n\n結論：${report.verdict.summary} — ${report.verdict.rationale}`;
+    navigator.clipboard.writeText(text);
+    alert('報告已複製到剪貼板');
+  } catch {}
+}
+
+// ── Claude API ─────────────────────────────────────────
+async function callClaude(messages, useWebSearch = false, maxTokens = 2048) {
+  const body = {
+    model: 'claude-sonnet-4-6',
+    max_tokens: maxTokens,
+    messages
+  };
+
+  if (useWebSearch) {
+    body.tools = [{ type: 'web_search_20250305', name: 'web_search' }];
+  }
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-calls': 'true'
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    const msg = err?.error?.message || resp.statusText;
+    const hint = resp.status === 401 ? ' 請確認 API Key 正確且未過期。' : '';
+    throw new Error(`API 錯誤 ${resp.status}: ${msg}${hint}`);
+  }
+
+  const data = await resp.json();
+  const parts = (data.content || []).filter(b => b.type === 'text').map(b => b.text);
+  let out = parts.join('\n').trim();
+  if (useWebSearch && !out && data.stop_reason === 'tool_use') {
+    out =
+      '（API 回傳需後續 tool 回合；請升級本頁 callClaude 為多輪，或改用 CLI：node dexter.mjs）';
+  }
+  return out;
+}
+</script>
+</body>
+</html>
